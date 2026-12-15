@@ -1,0 +1,8 @@
+{
+  "description": "Sample quizzes that Astrolabe can load from Settings → Data or the empty dashboard. Only used when Astrolabe is served over http(s).",
+  "quizzes": [
+    "chemistry-fundamentals.json",
+    "world-geography-sprint.json",
+    "spanish-verb-practice.json"
+  ]
+}

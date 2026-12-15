@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "id": "chemistry-fundamentals",
+  "title": "Chemistry Fundamentals",
+  "description": "An introductory chemistry practice quiz covering elements, compounds, the periodic table and basic reactions. Answers are checked after every question, with explanations.",
+  "category": "Science",
+  "subject": "Chemistry",
+  "difficulty": "Beginner",
+  "tags": ["periodic table", "elements", "reactions"],
+  "version": 1,
+  "author": "Astrolabe Samples",
+  "settings": {
+    "reviewAfterQuestion": true,
+    "showCorrectAnswer": true,
+    "showExplanation": true,
+    "allowRetry": true,
+    "timed": false,
+    "timeLimit": 1800,
+    "questionTimeLimit": null,
+    "showTimer": true,
+    "allowBackNavigation": true,
+    "allowSkipping": true,
+    "shuffleQuestions": false,
+    "shuffleAnswers": false,
+    "passingScore": 70,
+    "showScoreImmediately": true,
+    "partialCredit": false,
+    "attemptLimit": null,
+    "randomQuestionCount": null,
+    "showHints": true
+  },
+  "questions": [
+    {
+      "id": "q1",
+      "type": "single_choice",
+      "question": "What is the chemical symbol for oxygen?",
+      "options": [
+        { "id": "a", "text": "O" },
+        { "id": "b", "text": "Ox" },
+        { "id": "c", "text": "Og" },
+        { "id": "d", "text": "Om" }
+      ],
+      "correctAnswers": ["a"],
+      "explanation": "O is the chemical symbol for oxygen. Og is oganesson, a synthetic noble gas.",
+      "hint": "Think of the element's standard one-letter symbol."
+    },
+    {
+      "id": "q2",
+      "type": "single_choice",
+      "question": "What is the atomic number of carbon?",
+      "options": [
+        { "id": "a", "text": "4" },
+        { "id": "b", "text": "6" },
+        { "id": "c", "text": "8" },
+        { "id": "d", "text": "12" }
+      ],
+      "correctAnswers": ["b"],
+      "explanation": "Carbon has 6 protons, so its atomic number is 6. Its most common isotope, carbon-12, has a mass number of 12.",
+      "hint": "The atomic number equals the number of protons."
+    },
+    {
+      "id": "q3",
+      "type": "multiple_select",
+      "question": "Which of the following are noble gases? Select all that apply.",
+      "options": [
+        { "id": "he", "text": "Helium" },
+        { "id": "ne", "text": "Neon" },
+        { "id": "n", "text": "Nitrogen" },
+        { "id": "ar", "text": "Argon" },
+        { "id": "cl", "text": "Chlorine" }
+      ],
+      "correctAnswers": ["he", "ne", "ar"],
+      "explanation": "Helium, neon and argon are in group 18, the noble gases. Nitrogen is in group 15 and chlorine is a halogen in group 17.",
+      "hint": "Noble gases sit in the far-right column of the periodic table."
+    },
+    {
+      "id": "q4",
+      "type": "true_false",
+      "question": "Water (H₂O) is a compound.",
+      "correctAnswer": true,
+      "explanation": "Water is made of two different elements, hydrogen and oxygen, chemically bonded together, so it is a compound."
+    },
+    {
+      "id": "q5",
+      "type": "short_answer",
+      "question": "What is the chemical formula for table salt (sodium chloride)?",
+      "acceptedAnswers": ["NaCl"],
+      "caseSensitive": true,
+      "explanation": "Sodium chloride is NaCl: one sodium (Na) ion for each chloride (Cl) ion. Capitalisation matters in chemical formulas.",
+      "hint": "Sodium's symbol comes from its Latin name, natrium."
+    },
+    {
+      "id": "q6",
+      "type": "single_choice",
+      "question": "What is the pH of pure water at 25 °C?",
+      "options": [
+        { "id": "a", "text": "0" },
+        { "id": "b", "text": "5" },
+        { "id": "c", "text": "7" },
+        { "id": "d", "text": "14" }
+      ],
+      "correctAnswers": ["c"],
+      "explanation": "Pure water is neutral, with a pH of 7 at 25 °C.",
+      "hint": "Neutral is in the middle of the scale."
+    },
+    {
+      "id": "q7",
+      "type": "true_false",
+      "question": "Electrons carry a positive electric charge.",
+      "correctAnswer": false,
+      "explanation": "Electrons are negatively charged. Protons are positive and neutrons are neutral."
+    },
+    {
+      "id": "q8",
+      "type": "multiple_select",
+      "question": "Which of these are physical changes rather than chemical changes?",
+      "options": [
+        { "id": "melt", "text": "Melting ice" },
+        { "id": "burn", "text": "Burning wood" },
+        { "id": "dissolve", "text": "Dissolving sugar in water" },
+        { "id": "rust", "text": "Iron rusting" },
+        { "id": "boil", "text": "Boiling water" }
+      ],
+      "correctAnswers": ["melt", "dissolve", "boil"],
+      "explanation": "Melting, dissolving and boiling change a substance's state or mixture but not its identity. Burning and rusting create new substances.",
+      "hint": "Ask whether a new substance is formed."
+    },
+    {
+      "id": "q9",
+      "type": "short_answer",
+      "question": "Which gas do plants absorb from the air during photosynthesis?",
+      "acceptedAnswers": ["carbon dioxide", "CO2", "CO₂"],
+      "caseSensitive": false,
+      "explanation": "Plants take in carbon dioxide (CO₂) and release oxygen during photosynthesis.",
+      "hint": "It's the same gas we exhale."
+    },
+    {
+      "id": "q10",
+      "type": "single_choice",
+      "question": "Which subatomic particle has no electric charge?",
+      "options": [
+        { "id": "a", "text": "Proton" },
+        { "id": "b", "text": "Electron" },
+        { "id": "c", "text": "Neutron" },
+        { "id": "d", "text": "Positron" }
+      ],
+      "correctAnswers": ["c"],
+      "explanation": "Neutrons are electrically neutral, which is where their name comes from."
+    },
+    {
+      "id": "q11",
+      "type": "short_answer",
+      "question": "Name the element with the symbol Fe.",
+      "acceptedAnswers": ["iron"],
+      "caseSensitive": false,
+      "explanation": "Fe comes from ferrum, the Latin word for iron.",
+      "hint": "It's the main ingredient in steel."
+    },
+    {
+      "id": "q12",
+      "type": "multiple_select",
+      "question": "Which of these are alkali metals?",
+      "options": [
+        { "id": "li", "text": "Lithium" },
+        { "id": "na", "text": "Sodium" },
+        { "id": "ca", "text": "Calcium" },
+        { "id": "k", "text": "Potassium" },
+        { "id": "mg", "text": "Magnesium" }
+      ],
+      "correctAnswers": ["li", "na", "k"],
+      "explanation": "Lithium, sodium and potassium are group 1 alkali metals. Calcium and magnesium are group 2 alkaline earth metals.",
+      "hint": "Alkali metals are in group 1."
+    }
+  ]
+}

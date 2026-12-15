@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Astrolabe — a local-first quiz practice platform. Import, create and take quizzes defined in JSON.">
+  <title>Astrolabe</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%231f6feb' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='6' fill='none' stroke='%231f6feb' stroke-width='2.5'/%3E%3Cpath d='M5 23 27 9' stroke='%231f6feb' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    /* Apply the saved theme before first paint to avoid a flash of the wrong theme. */
+    (function () {
+      try {
+        var prefs = JSON.parse(localStorage.getItem('astrolabe:prefs') || '{}');
+        var themes = ['light', 'dark', 'midnight', 'blue', 'purple', 'green'];
+        if (prefs && themes.indexOf(prefs.theme) !== -1) document.documentElement.dataset.theme = prefs.theme;
+      } catch (e) { /* ignore: app.js reports storage problems */ }
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="#/dashboard" aria-label="Astrolabe home">
+        <span class="brand-mark" data-icon="logo" aria-hidden="true"></span>
+        <span class="brand-name">Astrolabe</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a class="nav-link" href="#/dashboard" data-nav="dashboard"><span class="icon" data-icon="home" aria-hidden="true"></span><span class="nav-label">Dashboard</span></a>
+        <a class="nav-link" href="#/library" data-nav="library"><span class="icon" data-icon="file" aria-hidden="true"></span><span class="nav-label">My Quizzes</span></a>
+        <a class="nav-link" href="#/studio" data-nav="studio"><span class="icon" data-icon="plus" aria-hidden="true"></span><span class="nav-label">Create Quiz</span></a>
+        <a class="nav-link" href="#/analytics" data-nav="analytics"><span class="icon" data-icon="chart" aria-hidden="true"></span><span class="nav-label">Analytics</span></a>
+        <a class="nav-link" href="#/settings" data-nav="settings"><span class="icon" data-icon="gear" aria-hidden="true"></span><span class="nav-label">Settings</span></a>
+      </nav>
+      <p class="sidebar-foot">Your quizzes and history are stored only in this browser.</p>
+    </aside>
+
+    <main id="main" class="main" tabindex="-1">
+      <noscript><p class="noscript">Astrolabe needs JavaScript to run.</p></noscript>
+    </main>
+  </div>
+
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+  <div id="drop-overlay" class="drop-overlay" hidden>
+    <div class="drop-overlay-inner">
+      <span class="icon icon-xl" data-icon="upload" aria-hidden="true"></span>
+      <p>Drop quiz <strong>.json</strong> files to import</p>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

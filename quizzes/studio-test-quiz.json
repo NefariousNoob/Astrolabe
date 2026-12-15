@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "studio-test-quiz",
+  "title": "Studio Test Quiz",
+  "category": "Testing",
+  "difficulty": "Beginner",
+  "version": 1,
+  "createdAt": "2026-12-15T00:13:53.538Z",
+  "updatedAt": "2026-12-15T00:13:53.538Z",
+  "settings": {
+    "reviewAfterQuestion": true,
+    "showCorrectAnswer": true,
+    "showExplanation": true,
+    "allowRetry": false,
+    "timed": true,
+    "timeLimit": 120,
+    "questionTimeLimit": null,
+    "showTimer": true,
+    "allowBackNavigation": true,
+    "allowSkipping": true,
+    "shuffleQuestions": false,
+    "shuffleAnswers": false,
+    "passingScore": 70,
+    "showScoreImmediately": true,
+    "partialCredit": false,
+    "attemptLimit": null,
+    "randomQuestionCount": null,
+    "showHints": true
+  },
+  "questions": [
+    {
+      "id": "q1",
+      "type": "single_choice",
+      "question": "Which planet is largest?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mars"
+        },
+        {
+          "id": "b",
+          "text": "Jupiter"
+        },
+        {
+          "id": "c",
+          "text": "Venus"
+        },
+        {
+          "id": "d",
+          "text": "Earth"
+        }
+      ],
+      "correctAnswers": [
+        "b"
+      ]
+    },
+    {
+      "id": "q2",
+      "type": "multiple_select",
+      "question": "Which are primary colors?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Red"
+        },
+        {
+          "id": "b",
+          "text": "Green"
+        },
+        {
+          "id": "c",
+          "text": "Blue"
+        },
+        {
+          "id": "d",
+          "text": "Yellow"
+        }
+      ],
+      "correctAnswers": [
+        "a",
+        "c",
+        "d"
+      ],
+      "explanation": "Traditional RYB model."
+    },
+    {
+      "id": "q4",
+      "type": "short_answer",
+      "question": "Capital of France?",
+      "acceptedAnswers": [
+        "Paris"
+      ],
+      "hint": "City of light"
+    },
+    {
+      "id": "q3",
+      "type": "true_false",
+      "question": "The sun is a planet.",
+      "correctAnswer": false
+    }
+  ]
+}

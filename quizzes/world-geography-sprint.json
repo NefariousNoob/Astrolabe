@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "id": "world-geography-sprint",
+  "title": "World Geography Sprint",
+  "description": "A timed sprint: 8 random questions drawn from a pool of 10, shuffled, with 30 seconds per question and no going back. Multiple-select questions earn partial credit.",
+  "category": "Social Studies",
+  "subject": "Geography",
+  "difficulty": "Intermediate",
+  "tags": ["capitals", "timed", "world"],
+  "version": 1,
+  "author": "Astrolabe Samples",
+  "settings": {
+    "reviewAfterQuestion": false,
+    "showCorrectAnswer": true,
+    "showExplanation": true,
+    "allowRetry": false,
+    "timed": true,
+    "timeLimit": 240,
+    "questionTimeLimit": 30,
+    "showTimer": true,
+    "allowBackNavigation": false,
+    "allowSkipping": true,
+    "shuffleQuestions": true,
+    "shuffleAnswers": true,
+    "passingScore": 60,
+    "showScoreImmediately": true,
+    "partialCredit": true,
+    "attemptLimit": 5,
+    "randomQuestionCount": 8,
+    "showHints": false
+  },
+  "questions": [
+    {
+      "id": "g1",
+      "type": "single_choice",
+      "question": "What is the capital of Australia?",
+      "options": [
+        { "id": "syd", "text": "Sydney" },
+        { "id": "can", "text": "Canberra" },
+        { "id": "mel", "text": "Melbourne" },
+        { "id": "per", "text": "Perth" }
+      ],
+      "correctAnswers": ["can"],
+      "explanation": "Canberra was purpose-built as the capital as a compromise between Sydney and Melbourne."
+    },
+    {
+      "id": "g2",
+      "type": "single_choice",
+      "question": "Which is the longest river in South America?",
+      "options": [
+        { "id": "amz", "text": "Amazon" },
+        { "id": "par", "text": "Paraná" },
+        { "id": "ori", "text": "Orinoco" },
+        { "id": "mag", "text": "Magdalena" }
+      ],
+      "correctAnswers": ["amz"],
+      "explanation": "The Amazon is roughly 6,400 km long and carries more water than any other river."
+    },
+    {
+      "id": "g3",
+      "type": "multiple_select",
+      "question": "Which of these countries are landlocked?",
+      "options": [
+        { "id": "bol", "text": "Bolivia" },
+        { "id": "chl", "text": "Chile" },
+        { "id": "mng", "text": "Mongolia" },
+        { "id": "che", "text": "Switzerland" },
+        { "id": "prt", "text": "Portugal" }
+      ],
+      "correctAnswers": ["bol", "mng", "che"],
+      "explanation": "Bolivia, Mongolia and Switzerland have no coastline. Chile and Portugal both border the ocean."
+    },
+    {
+      "id": "g4",
+      "type": "true_false",
+      "question": "The Sahara is the largest desert on Earth.",
+      "correctAnswer": false,
+      "explanation": "Antarctica is the largest desert. The Sahara is the largest hot desert."
+    },
+    {
+      "id": "g5",
+      "type": "short_answer",
+      "question": "What is the capital of Canada?",
+      "acceptedAnswers": ["Ottawa"],
+      "caseSensitive": false,
+      "explanation": "Ottawa, in Ontario, is Canada's capital."
+    },
+    {
+      "id": "g6",
+      "type": "single_choice",
+      "question": "Mount Kilimanjaro is located in which country?",
+      "options": [
+        { "id": "ken", "text": "Kenya" },
+        { "id": "tza", "text": "Tanzania" },
+        { "id": "uga", "text": "Uganda" },
+        { "id": "eth", "text": "Ethiopia" }
+      ],
+      "correctAnswers": ["tza"],
+      "explanation": "Kilimanjaro is in northeastern Tanzania, near the Kenyan border."
+    },
+    {
+      "id": "g7",
+      "type": "multiple_select",
+      "question": "Which of these cities lie on the Danube?",
+      "options": [
+        { "id": "vie", "text": "Vienna" },
+        { "id": "bud", "text": "Budapest" },
+        { "id": "pra", "text": "Prague" },
+        { "id": "bel", "text": "Belgrade" },
+        { "id": "war", "text": "Warsaw" }
+      ],
+      "correctAnswers": ["vie", "bud", "bel"],
+      "explanation": "The Danube flows through Vienna, Bratislava, Budapest and Belgrade. Prague is on the Vltava and Warsaw on the Vistula."
+    },
+    {
+      "id": "g8",
+      "type": "true_false",
+      "question": "Russia spans eleven time zones.",
+      "correctAnswer": true,
+      "explanation": "Russia currently uses eleven time zones, from UTC+2 to UTC+12."
+    },
+    {
+      "id": "g9",
+      "type": "short_answer",
+      "question": "Which ocean lies between Africa and Australia?",
+      "acceptedAnswers": ["Indian", "Indian Ocean", "the Indian Ocean"],
+      "caseSensitive": false,
+      "explanation": "The Indian Ocean is the third-largest ocean and separates Africa from Australia."
+    },
+    {
+      "id": "g10",
+      "type": "single_choice",
+      "question": "What is the smallest country in the world by area?",
+      "options": [
+        { "id": "mon", "text": "Monaco" },
+        { "id": "vat", "text": "Vatican City" },
+        { "id": "nau", "text": "Nauru" },
+        { "id": "smr", "text": "San Marino" }
+      ],
+      "correctAnswers": ["vat"],
+      "explanation": "Vatican City covers about 0.44 km², making it the smallest sovereign state."
+    }
+  ]
+}

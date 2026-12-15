@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "id": "spanish-verb-practice",
+  "title": "Spanish II — Verb Practice",
+  "description": "Conjugate common Spanish verbs in the present and preterite. Results are held until you choose to reveal them, and hints are available.",
+  "category": "Languages",
+  "subject": "Spanish",
+  "difficulty": "Intermediate",
+  "tags": ["conjugation", "preterite", "present tense"],
+  "version": 1,
+  "author": "Astrolabe Samples",
+  "settings": {
+    "reviewAfterQuestion": false,
+    "showCorrectAnswer": true,
+    "showExplanation": true,
+    "timed": false,
+    "allowBackNavigation": true,
+    "allowSkipping": false,
+    "shuffleQuestions": true,
+    "shuffleAnswers": true,
+    "passingScore": 75,
+    "showScoreImmediately": false,
+    "partialCredit": false,
+    "showHints": true
+  },
+  "questions": [
+    {
+      "id": "s1",
+      "type": "short_answer",
+      "question": "Conjugate \"hablar\" for \"yo\" in the present tense.",
+      "acceptedAnswers": ["hablo"],
+      "explanation": "Regular -ar verbs take -o for yo: hablo.",
+      "hint": "Drop -ar and add the yo ending."
+    },
+    {
+      "id": "s2",
+      "type": "short_answer",
+      "question": "Conjugate \"tener\" for \"nosotros\" in the present tense.",
+      "acceptedAnswers": ["tenemos"],
+      "explanation": "Tener is irregular in the yo form (tengo) and stem-changes e→ie in some forms, but nosotros is regular: tenemos.",
+      "hint": "The nosotros form doesn't stem-change."
+    },
+    {
+      "id": "s3",
+      "type": "single_choice",
+      "question": "Which is the preterite \"yo\" form of \"ir\"?",
+      "options": [
+        { "id": "a", "text": "fui" },
+        { "id": "b", "text": "iba" },
+        { "id": "c", "text": "voy" },
+        { "id": "d", "text": "iré" }
+      ],
+      "correctAnswers": ["a"],
+      "explanation": "Fui is the preterite of both ir and ser. Iba is imperfect, voy is present and iré is future.",
+      "hint": "Ir and ser share their preterite forms."
+    },
+    {
+      "id": "s4",
+      "type": "true_false",
+      "question": "\"Comieron\" is the preterite \"ellos\" form of \"comer\".",
+      "correctAnswer": true,
+      "explanation": "Regular -er verbs take -ieron in the ellos preterite: comieron."
+    },
+    {
+      "id": "s5",
+      "type": "multiple_select",
+      "question": "Which of these verbs have an irregular \"yo\" form in the present tense?",
+      "options": [
+        { "id": "hacer", "text": "hacer" },
+        { "id": "vivir", "text": "vivir" },
+        { "id": "poner", "text": "poner" },
+        { "id": "salir", "text": "salir" },
+        { "id": "mirar", "text": "mirar" }
+      ],
+      "correctAnswers": ["hacer", "poner", "salir"],
+      "explanation": "Hacer → hago, poner → pongo, salir → salgo. Vivir (vivo) and mirar (miro) are regular.",
+      "hint": "Look for the \"-go\" verbs."
+    },
+    {
+      "id": "s6",
+      "type": "short_answer",
+      "question": "Conjugate \"estar\" for \"tú\" in the preterite.",
+      "acceptedAnswers": ["estuviste"],
+      "explanation": "Estar has the irregular preterite stem estuv-: estuviste.",
+      "hint": "The preterite stem is estuv-."
+    }
+  ]
+}

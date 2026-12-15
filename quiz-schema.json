@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "astrolabe-quiz-schema-v1",
+  "title": "Astrolabe Quiz",
+  "description": "Format of a single Astrolabe quiz file (schemaVersion 1). Astrolabe validates imported files against these rules in app.js (Schema.validate). Properties Astrolabe does not recognise are reported as warnings and kept in the file. Files without schemaVersion are treated as version 1. Legacy question type \"multiple_choice\" is migrated to single_choice or multiple_select, and true_false questions written with correctAnswers [true] are migrated to correctAnswer, with a warning shown at import.",
+  "type": "object",
+  "required": ["title", "questions"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "integer", "minimum": 1, "maximum": 1, "default": 1 },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$",
+      "description": "Stable identifier used for duplicate detection. Generated from the title (with a warning) if missing."
+    },
+    "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "description": { "type": "string", "maxLength": 2000 },
+    "category": { "type": "string", "maxLength": 80, "description": "Broad area, e.g. Science." },
+    "subject": { "type": "string", "maxLength": 80, "description": "Specific subject, e.g. Chemistry." },
+    "difficulty": { "enum": ["Beginner", "Intermediate", "Advanced", "Expert"] },
+    "tags": { "type": "array", "maxItems": 30, "items": { "type": "string", "minLength": 1, "maxLength": 40 } },
+    "version": { "type": "integer", "minimum": 1, "description": "Content version of this quiz, maintained by the author." },
+    "author": { "type": "string", "maxLength": 120 },
+    "createdAt": { "type": "string" },
+    "updatedAt": { "type": "string" },
+    "settings": { "$ref": "#/$defs/settings" },
+    "questions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "items": { "$ref": "#/$defs/question" },
+      "description": "Question ids must be unique within the quiz."
+    }
+  },
+  "$defs": {
+    "settings": {
+      "type": "object",
+      "description": "Every setting is optional. Missing settings use the defaults chosen in Astrolabe → Settings → Default quiz behavior, or the built-in default shown here.",
+      "properties": {
+        "reviewAfterQuestion": { "type": "boolean", "default": false, "description": "Check each answer immediately and show whether it was correct." },
+        "showCorrectAnswer": { "type": "boolean", "default": true, "description": "Reveal the correct answer in feedback and on the results page." },
+        "showExplanation": { "type": "boolean", "default": true, "description": "Show the question's explanation in feedback and on the results page." },
+        "allowRetry": { "type": "boolean", "default": false, "description": "Let the learner retry an incorrect question after checking it. Requires reviewAfterQuestion. The first checked answer is the one that is scored." },
+        "timed": { "type": "boolean", "default": false, "description": "Enable time limits. Requires timeLimit and/or questionTimeLimit." },
+        "timeLimit": { "type": ["integer", "null"], "minimum": 10, "maximum": 86400, "default": null, "description": "Overall time limit in seconds. The quiz is submitted automatically when it runs out." },
+        "questionTimeLimit": { "type": ["integer", "null"], "minimum": 5, "maximum": 3600, "default": null, "description": "Per-question time limit in seconds. The question locks and the quiz advances when it runs out." },
+        "showTimer": { "type": "boolean", "default": true, "description": "Show the countdown (or elapsed time for untimed quizzes). Limits are enforced even when hidden." },
+        "allowBackNavigation": { "type": "boolean", "default": true },
+        "allowSkipping": { "type": "boolean", "default": true, "description": "When false, a question must be answered before moving on." },
+        "shuffleQuestions": { "type": "boolean", "default": false },
+        "shuffleAnswers": { "type": "boolean", "default": false, "description": "Shuffle options of single_choice and multiple_select questions." },
+        "passingScore": { "type": "number", "minimum": 0, "maximum": 100, "default": 70, "description": "Minimum percentage needed to pass." },
+        "showScoreImmediately": { "type": "boolean", "default": true, "description": "When false, the results page asks before revealing the score." },
+        "partialCredit": { "type": "boolean", "default": false, "description": "multiple_select earns (correct picks − wrong picks) ÷ correct answers, minimum 0." },
+        "attemptLimit": { "type": ["integer", "null"], "minimum": 1, "maximum": 1000, "default": null, "description": "Maximum number of full attempts. Practising only incorrect questions does not count." },
+        "randomQuestionCount": { "type": ["integer", "null"], "minimum": 1, "maximum": 1000, "default": null, "description": "Draw this many random questions for each attempt." },
+        "showHints": { "type": "boolean", "default": true }
+      }
+    },
+    "option": {
+      "type": "object",
+      "required": ["id", "text"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Unique within the question." },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 }
+      }
+    },
+    "question": {
+      "type": "object",
+      "required": ["id", "type", "question"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$" },
+        "type": { "enum": ["single_choice", "multiple_select", "true_false", "short_answer"] },
+        "question": { "type": "string", "minLength": 1, "maxLength": 5000 },
+        "points": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000, "default": 1 },
+        "explanation": { "type": "string", "maxLength": 5000 },
+        "hint": { "type": "string", "maxLength": 5000 },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "single_choice" } } },
+          "then": {
+            "required": ["options", "correctAnswers"],
+            "properties": {
+              "options": { "type": "array", "minItems": 2, "maxItems": 26, "items": { "$ref": "#/$defs/option" } },
+              "correctAnswers": { "type": "array", "minItems": 1, "maxItems": 1, "items": { "type": "string" }, "description": "The id of the one correct option." }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "multiple_select" } } },
+          "then": {
+            "required": ["options", "correctAnswers"],
+            "properties": {
+              "options": { "type": "array", "minItems": 2, "maxItems": 26, "items": { "$ref": "#/$defs/option" } },
+              "correctAnswers": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" }, "description": "Ids of every correct option." }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "true_false" } } },
+          "then": {
+            "required": ["correctAnswer"],
+            "properties": { "correctAnswer": { "type": "boolean" } }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "short_answer" } } },
+          "then": {
+            "required": ["acceptedAnswers"],
+            "properties": {
+              "acceptedAnswers": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1, "maxLength": 500 }, "description": "Answers are compared after trimming and collapsing whitespace." },
+              "caseSensitive": { "type": "boolean", "default": false }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "schemaVersion": 1,
+      "id": "chemistry-basics",
+      "title": "Chemistry Basics",
+      "description": "An introductory chemistry practice quiz.",
+      "category": "Science",
+      "subject": "Chemistry",
+      "difficulty": "Beginner",
+      "tags": ["elements"],
+      "version": 1,
+      "settings": {
+        "reviewAfterQuestion": true,
+        "showCorrectAnswer": true,
+        "showExplanation": true,
+        "allowRetry": true,
+        "timed": false,
+        "timeLimit": null,
+        "questionTimeLimit": null,
+        "showTimer": true,
+        "allowBackNavigation": true,
+        "allowSkipping": true,
+        "shuffleQuestions": false,
+        "shuffleAnswers": false,
+        "passingScore": 70,
+        "showScoreImmediately": true,
+        "partialCredit": false,
+        "attemptLimit": null,
+        "randomQuestionCount": null,
+        "showHints": true
+      },
+      "questions": [
+        {
+          "id": "q1",
+          "type": "single_choice",
+          "question": "What is the chemical symbol for oxygen?",
+          "options": [
+            { "id": "a", "text": "O" },
+            { "id": "b", "text": "Ox" },
+            { "id": "c", "text": "Og" },
+            { "id": "d", "text": "Om" }
+          ],
+          "correctAnswers": ["a"],
+          "explanation": "O is the chemical symbol for oxygen.",
+          "hint": "Think of the element's standard one-letter symbol."
+        },
+        {
+          "id": "q2",
+          "type": "multiple_select",
+          "question": "Which are noble gases?",
+          "options": [
+            { "id": "he", "text": "Helium" },
+            { "id": "n", "text": "Nitrogen" },
+            { "id": "ar", "text": "Argon" }
+          ],
+          "correctAnswers": ["he", "ar"],
+          "points": 2
+        },
+        {
+          "id": "q3",
+          "type": "true_false",
+          "question": "Water is a compound.",
+          "correctAnswer": true
+        },
+        {
+          "id": "q4",
+          "type": "short_answer",
+          "question": "What is the chemical formula for table salt?",
+          "acceptedAnswers": ["NaCl"],
+          "caseSensitive": true
+        }
+      ]
+    }
+  ]
+}
