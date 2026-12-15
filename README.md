@@ -21,6 +21,8 @@ When you open the file directly, the browser won't let Astrolabe read the sample
 
 ## Quiz format
 
+The in-app **Docs** page (`#/docs`) is the full guide. It covers every field and setting with copyable examples, troubleshooting, and a prompt builder for writing quizzes with an AI assistant. AI replies can be pasted straight into **Import → Or paste JSON text**. A summary follows.
+
 One JSON file holds one quiz. `title` and `questions` are required. Each question needs a unique `id`, a `type` and `question` text. The four types are:
 
 - `single_choice`: `options` plus `correctAnswers` with exactly one option id

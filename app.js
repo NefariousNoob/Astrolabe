@@ -62,6 +62,9 @@
     database: sv('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'),
     palette: sv('<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.9 1.4-1.9-.4-1.2.4-2.1 1.6-2.1H18a3 3 0 0 0 3-3c0-6-4-11-9-11z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10.5" cy="7" r="1.2" fill="currentColor"/><circle cx="15" cy="7.5" r="1.2" fill="currentColor"/>'),
     stack: sv('<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'),
+    help: sv('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.4M12 17h.01"/>'),
+    code: sv('<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>'),
+    robot: sv('<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 17h5"/>'),
     sparkle: sv('<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'),
   };
 
@@ -140,6 +143,30 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  /** Copy text to the clipboard; briefly relabels the clicked button. */
+  async function copyText(text, button) {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch (e) {
+      // Fallback for browsers/contexts without the async clipboard API.
+      const host = (button && button.closest('dialog')) || document.body;
+      const ta = h('textarea', { style: 'position:fixed;top:0;left:0;opacity:0', 'aria-hidden': 'true' }, text);
+      host.append(ta);
+      ta.select();
+      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+      ta.remove();
+    }
+    if (ok && button && button.lastChild && button.lastChild.nodeType === Node.TEXT_NODE) {
+      const label = button.lastChild;
+      const old = label.textContent;
+      label.textContent = 'Copied';
+      setTimeout(() => { label.textContent = old; }, 1600);
+    }
+    Toast.show(ok ? 'Copied to clipboard.' : 'Couldn’t copy automatically — select the text and copy it manually.', ok ? 'success' : 'error', 2200);
   }
 
   /* ------------------------------------------------------------------------
@@ -1092,10 +1119,14 @@
       return id;
     }
 
-    function open({ files = [], texts = [] } = {}) {
+    function open({ files = [], texts = [], paste = false } = {}) {
       if (!dlg) build();
       if (files.length) handleFiles(files);
       for (const t of texts) addEntries(processText(t.name, t.text));
+      if (paste) {
+        dlg.pasteBox.open = true;
+        setTimeout(() => dlg.pasteArea.focus(), 40);
+      }
     }
 
     function build() {
@@ -1115,16 +1146,31 @@
         zone.classList.remove('is-over');
         handleFiles([...e.dataTransfer.files]);
       });
+      const pasteArea = h('textarea', { class: 'textarea mono', rows: 8, spellcheck: 'false', placeholder: 'Paste quiz JSON here, for example a reply from an AI assistant…', 'aria-label': 'Quiz JSON to import' });
+      const checkPaste = () => {
+        if (!pasteArea.value.trim()) { Toast.show('Paste some JSON first.', 'warning', 2500); pasteArea.focus(); return; }
+        if (pasteArea.value.length > MAX_IMPORT_BYTES) { Toast.show('That text is larger than 5 MB.', 'error'); return; }
+        addEntries(processText('Pasted JSON', pasteArea.value, { lenient: true }));
+        pasteArea.value = '';
+      };
+      const pasteBox = h('details', { class: 'paste-box' },
+        h('summary', null, 'Or paste JSON text'),
+        h('div', { class: 'stack-sm mt-1' }, pasteArea,
+          h('div', { class: 'row' },
+            btn('Check & preview', { kind: 'primary', size: 'sm', ic: 'check', onClick: checkPaste }),
+            h('span', { class: 'muted small' }, 'Code fences (```json) and chat text around the JSON are ignored.'))));
       listEl = h('div', { class: 'import-list', 'aria-live': 'polite' });
       const importAll = btn('Import all valid', { kind: 'primary', ic: 'download', onClick: importAllValid });
       dlg = Dialog.show({
         title: 'Import quizzes',
         wide: true,
-        body: [h('p', { class: 'muted', style: 'margin-bottom:14px' }, 'Each file is checked before it is added. You will see a preview of valid quizzes and a list of problems for invalid ones.'), zone, input, listEl],
-        footer: [h('a', { class: 'btn btn-ghost', href: 'quiz-schema.json', target: '_blank', rel: 'noopener' }, icon('info'), 'JSON format reference'), h('span', { class: 'grow' }), importAll, btn('Done', { onClick: () => dlg.close() })],
+        body: [h('p', { class: 'muted', style: 'margin-bottom:14px' }, 'Each file is checked before it is added. You will see a preview of valid quizzes and a list of problems for invalid ones.'), zone, input, pasteBox, listEl],
+        footer: [h('a', { class: 'btn btn-ghost', href: '#/docs', onclick: () => dlg.close() }, icon('help'), 'How to write quiz JSON'), h('span', { class: 'grow' }), importAll, btn('Done', { onClick: () => dlg.close() })],
         onClose: () => { dlg = null; if (importedCount) Router.refresh(); },
       });
       dlg.importAll = importAll;
+      dlg.pasteBox = pasteBox;
+      dlg.pasteArea = pasteArea;
       updateImportAll();
     }
 
@@ -1147,14 +1193,32 @@
       }
     }
 
-    function processText(name, raw) {
-      const text = String(raw).replace(/^﻿/, '');
+    /**
+     * Parse and validate one file's text. With lenient (pasted text), a surrounding ```json fence or
+     * chat text before/after the JSON object is ignored — with a warning, never silently.
+     */
+    function processText(name, raw, { lenient = false } = {}) {
+      let text = String(raw).replace(/^﻿/, '');
       const fail = (msg, path = '(file)') => [{ key: uid('e'), name, kind: 'error', errors: [{ path, msg }], warnings: [] }];
-      if (!text.trim()) return fail('The file is empty.');
-      const parsed = Schema.parseJSON(text);
+      if (!text.trim()) return fail(lenient ? 'Nothing was pasted.' : 'The file is empty.');
+      let note = null;
+      if (lenient) {
+        const fence = /^\s*```[\w-]*[ \t]*\r?\n([\s\S]*?)\r?\n?```\s*$/.exec(text);
+        if (fence) text = fence[1];
+      }
+      let parsed = Schema.parseJSON(text);
+      if (parsed.error && lenient) {
+        const a = text.indexOf('{');
+        const b = text.lastIndexOf('}');
+        if (a !== -1 && b > a) {
+          const retry = Schema.parseJSON(text.slice(a, b + 1));
+          if (!retry.error) { parsed = retry; note = 'Ignored the text before and/or after the JSON object.'; }
+        }
+      }
       if (parsed.error) return fail(parsed.error, '(syntax)');
       const make = (label, data) => {
         const r = Schema.validate(data);
+        if (note) r.warnings.unshift({ path: '(paste)', msg: note });
         return { key: uid('e'), name: label, kind: r.errors.length ? 'error' : 'ok', errors: r.errors, warnings: r.warnings, quiz: r.quiz, status: 'pending' };
       };
       if (Schema.isBundle(parsed.data)) {
@@ -1188,6 +1252,16 @@
       dlg.importAll.lastChild.textContent = n > 1 ? `Import all valid (${n})` : 'Import all valid';
     }
 
+    function problemReport(e) {
+      const lines = [`Astrolabe couldn't import "${e.name}". It reported these problems:`, ''];
+      for (const it of e.errors) lines.push(`- ${it.path}: ${it.msg}`);
+      if (e.warnings.length) {
+        lines.push('', 'Warnings (not blocking):');
+        for (const it of e.warnings) lines.push(`- ${it.path}: ${it.msg}`);
+      }
+      return lines.join('\n');
+    }
+
     function issueList(items, kind, cap = 30) {
       const shown = items.slice(0, cap);
       return h('ul', { class: `issue-list is-${kind}` },
@@ -1198,8 +1272,11 @@
     function renderEntry(e) {
       if (e.kind === 'error') {
         return h('div', { class: 'import-entry is-error' },
-          h('div', { class: 'import-entry-head' }, h('span', { class: 'import-file' }, e.name), badge(plural(e.errors.length, 'problem'), 'danger', 'x')),
-          h('p', { class: 'mt-1' }, 'This file can’t be imported. Fix these problems and try again:'),
+          h('div', { class: 'import-entry-head' }, h('span', { class: 'import-file' }, e.name),
+            h('div', { class: 'row' },
+              btn('Copy problems', { size: 'sm', ic: 'copy', title: 'Copy this list, for example to paste back to an AI assistant', onClick: (ev) => copyText(problemReport(e), ev.currentTarget) }),
+              badge(plural(e.errors.length, 'problem'), 'danger', 'x'))),
+          h('p', { class: 'mt-1' }, 'This can’t be imported. Fix these problems and try again:'),
           issueList(e.errors, 'errors'),
           e.warnings.length ? h('details', { class: 'disclosure' }, h('summary', null, plural(e.warnings.length, 'warning')), issueList(e.warnings, 'warnings')) : null);
       }
@@ -2612,6 +2689,398 @@
   }
 
   /* ------------------------------------------------------------------------
+     View: Docs — writing quiz JSON, and making quizzes with an AI assistant
+     ------------------------------------------------------------------------ */
+  const DOC = {
+    minimal: {
+      schemaVersion: 1,
+      id: 'my-first-quiz',
+      title: 'My First Quiz',
+      questions: [{ id: 'q1', type: 'true_false', question: 'The Earth orbits the Sun.', correctAnswer: true }],
+    },
+    single_choice: {
+      id: 'q1', type: 'single_choice', question: 'What is the chemical symbol for gold?',
+      options: [{ id: 'a', text: 'Ag' }, { id: 'b', text: 'Au' }, { id: 'c', text: 'Gd' }, { id: 'd', text: 'Go' }],
+      correctAnswers: ['b'],
+      explanation: 'Au comes from aurum, the Latin word for gold.',
+      hint: 'The symbol comes from the Latin name.',
+    },
+    multiple_select: {
+      id: 'q2', type: 'multiple_select', question: 'Which of these numbers are prime? Select all that apply.',
+      options: [{ id: 'a', text: '2' }, { id: 'b', text: '9' }, { id: 'c', text: '11' }, { id: 'd', text: '15' }],
+      correctAnswers: ['a', 'c'],
+      points: 2,
+      explanation: '2 and 11 have exactly two divisors. 9 = 3 × 3 and 15 = 3 × 5.',
+    },
+    true_false: {
+      id: 'q3', type: 'true_false', question: 'Sound travels faster in water than in air.',
+      correctAnswer: true,
+      explanation: 'Sound moves roughly four times faster in water than in air.',
+    },
+    short_answer: {
+      id: 'q4', type: 'short_answer', question: 'What is the largest ocean on Earth?',
+      acceptedAnswers: ['Pacific', 'Pacific Ocean', 'the Pacific Ocean'],
+      caseSensitive: false,
+      explanation: 'The Pacific covers about a third of Earth’s surface.',
+      hint: 'It lies between Asia and the Americas.',
+    },
+  };
+  const DOC_PRESETS = {
+    practice: {
+      label: 'Practice — check each answer, with retries and hints',
+      make: () => ({ reviewAfterQuestion: true, showCorrectAnswer: true, showExplanation: true, allowRetry: true, showHints: true, shuffleAnswers: true, passingScore: 70 }),
+    },
+    exam: {
+      label: 'Exam — timed, scored at the end',
+      make: (min) => ({ reviewAfterQuestion: false, showCorrectAnswer: true, showExplanation: true, timed: true, timeLimit: Math.round(min * 60), showTimer: true, allowBackNavigation: true, allowSkipping: true, shuffleQuestions: true, shuffleAnswers: true, passingScore: 70, showHints: false }),
+    },
+    sprint: {
+      label: 'Sprint — 30 seconds per question, no going back',
+      make: () => ({ timed: true, questionTimeLimit: 30, showTimer: true, allowBackNavigation: false, shuffleQuestions: true, shuffleAnswers: true, partialCredit: true, showHints: false, passingScore: 60 }),
+    },
+    none: { label: 'No settings — use each learner’s own defaults', make: () => null },
+  };
+  function docFullExample() {
+    return {
+      schemaVersion: 1,
+      id: 'mixed-knowledge-sampler',
+      title: 'Mixed Knowledge Sampler',
+      description: 'A short sampler showing every question type Astrolabe supports.',
+      category: 'General',
+      subject: 'General Knowledge',
+      difficulty: 'Beginner',
+      tags: ['sampler', 'example'],
+      version: 1,
+      author: 'Your Name',
+      settings: DOC_PRESETS.practice.make(),
+      questions: [DOC.single_choice, DOC.multiple_select, DOC.true_false, DOC.short_answer],
+    };
+  }
+  const json = (v) => JSON.stringify(v, null, 2);
+
+  function buildAIPrompt(o) {
+    const types = o.types.length ? o.types : ['single_choice'];
+    const settings = DOC_PRESETS[o.preset].make(o.minutes);
+    const hints = !settings || settings.showHints !== false;
+    const example = {
+      schemaVersion: 1,
+      id: 'example-quiz',
+      title: 'Example Quiz',
+      description: 'One or two sentences describing the quiz.',
+      category: 'Science',
+      subject: 'Chemistry',
+      difficulty: 'Beginner',
+      tags: ['example'],
+    };
+    if (settings) example.settings = settings;
+    example.questions = types.map((t, i) => {
+      const q = clone(DOC[t]);
+      q.id = `q${i + 1}`;
+      if (!hints) delete q.hint;
+      delete q.points;
+      return q;
+    });
+    const typeRules = {
+      single_choice: '- single_choice: "options" is a list of 4 objects like {"id": "a", "text": "..."} with ids "a", "b", "c", "d". "correctAnswers" is a list with exactly ONE option id, e.g. ["c"].',
+      multiple_select: '- multiple_select: "options" is a list of 4–6 {"id", "text"} objects with ids "a", "b", "c", …. "correctAnswers" lists EVERY correct option id (at least 2, but not all of them). Word the question so it is clear more than one answer can be correct.',
+      true_false: '- true_false: "correctAnswer" is the boolean true or false (no quotes). Do not include "options".',
+      short_answer: '- short_answer: "acceptedAnswers" is a list of every acceptable answer, including common alternative spellings and forms (e.g. ["Pacific", "Pacific Ocean"]). Answers must be short: 1–3 words or a number. Add "caseSensitive": true only when capitalization matters (e.g. chemical formulas).',
+    };
+    const lines = [
+      'Create a quiz for Astrolabe, a quiz app that imports quizzes as JSON.',
+      '',
+      'QUIZ REQUEST',
+      `- Topic: ${o.topic.trim() || '[describe the topic here]'}`,
+      `- Number of questions: ${o.count}`,
+      `- Difficulty: ${o.difficulty}`,
+      `- Question types: ${types.join(', ')}${types.length > 1 ? ' (use a mix)' : ''}`,
+      o.notes ? '- Source material: base every question ONLY on the study material at the end of this message. Do not add facts that are not in it.' : null,
+      o.language.trim() ? `- Write all quiz text in ${o.language.trim()}.` : null,
+      '',
+      'OUTPUT RULES',
+      '1. Reply with ONE JSON object inside a single ```json code block. No other text.',
+      '2. It must be strict JSON: double quotes, no comments, no trailing commas.',
+      '3. Strings are plain text: no HTML or Markdown. Use \\n for a line break.',
+      '',
+      'QUIZ FIELDS',
+      '- "schemaVersion": 1',
+      '- "id": short lowercase kebab-case ID based on the title, using only letters, numbers and "-" (e.g. "cell-biology-basics").',
+      `- "title", "description" (1–2 sentences), "category" (broad area), "subject", "difficulty" ("${o.difficulty}"), "tags" (3–6 short strings).`,
+      settings ? `- "settings": use exactly ${JSON.stringify(settings)}` : '- Do not include "settings".',
+      `- "questions": a list of exactly ${o.count} questions.`,
+      '',
+      'QUESTION FIELDS',
+      '- "id": "q1", "q2", "q3", … (unique).',
+      `- "type": one of ${types.map((t) => `"${t}"`).join(', ')}.`,
+      '- "question": the question text.',
+      ...types.map((t) => typeRules[t]),
+      '- "explanation": always include 1–2 sentences explaining why the correct answer is right.',
+      hints ? '- "hint": include for harder questions; it must not give the answer away.' : '- Do not include hints.',
+      '',
+      'QUALITY',
+      '- Every question must have one clearly correct answer that experts would agree on. Double-check every fact and answer key.',
+      '- Wrong options must be plausible and similar in length and style to the correct one. Avoid "all of the above" and "none of the above".',
+      '- Vary which option is correct, and don’t repeat the same fact across questions.',
+      `- Match the ${o.difficulty} difficulty level.`,
+      '',
+      'EXAMPLE OF THE FORMAT (the content is only an illustration):',
+      '```json',
+      json(example),
+      '```',
+      o.notes ? '\nSTUDY MATERIAL:\n[paste your notes, textbook section or flashcards here]' : null,
+    ];
+    return lines.filter((l) => l !== null).join('\n');
+  }
+
+  const DOC_FIX_PROMPT = [
+    'Astrolabe couldn’t import the quiz JSON you wrote. These are the problems it reported:',
+    '',
+    '[paste the list from “Copy problems” here]',
+    '',
+    'Fix every problem without changing anything else, and reply with the complete corrected JSON in one ```json code block.',
+  ].join('\n');
+  const DOC_EXTEND_PROMPT = [
+    'Here is an Astrolabe quiz in JSON. Add 10 new questions about [topic] that don’t repeat any existing question.',
+    'Use the same format, continue the question ids from the last one (for example q13, q14, …), keep every existing question unchanged, and increase "version" by 1.',
+    'Reply with the complete updated JSON in one ```json code block.',
+    '',
+    '[paste your exported quiz JSON here]',
+  ].join('\n');
+
+  function codeBlock(text, { label = 'JSON', filename = null, data = null } = {}) {
+    return h('div', { class: 'code-block' },
+      h('div', { class: 'code-head' },
+        h('span', null, label),
+        h('div', { class: 'row', style: 'gap:4px' },
+          filename ? btn('Download', { size: 'sm', kind: 'ghost', ic: 'download', onClick: () => downloadJSON(filename, data) }) : null,
+          btn('Copy', { size: 'sm', kind: 'ghost', ic: 'copy', onClick: (e) => copyText(text, e.currentTarget) }))),
+      h('pre', { tabindex: '0' }, h('code', null, text)));
+  }
+  const docTable = (head, rows) => h('div', { class: 'table-wrap' }, h('table', { class: 'table docs-table' },
+    h('thead', null, h('tr', null, head.map((c) => h('th', { scope: 'col' }, c)))),
+    h('tbody', null, rows.map((r) => h('tr', null, r.map((c) => h('td', null, c)))))));
+  const c = (t) => h('code', null, t);
+
+  function viewDocs(main) {
+    const page = h('div', { class: 'page' });
+    main.append(page);
+    page.append(pageHeader({
+      title: 'Docs',
+      subtitle: 'How to write quizzes as JSON files, and how to have an AI assistant write them for you.',
+      actions: [
+        btn('Download example quiz', { ic: 'download', onClick: () => downloadJSON('mixed-knowledge-sampler.json', docFullExample()) }),
+        btn('Import quiz', { kind: 'primary', ic: 'upload', onClick: () => Importer.open() }),
+      ],
+    }));
+
+    const sections = [];
+    const section = (id, title, ...body) => {
+      sections.push([id, title]);
+      return h('section', { class: 'card doc-section', id: `doc-${id}`, 'aria-labelledby': `doc-${id}-title` },
+        h('div', { class: 'card-header' }, h('h2', { class: 'card-title', id: `doc-${id}-title` }, title)),
+        h('div', { class: 'card-body doc-body' }, body));
+    };
+
+    const content = h('div', { class: 'docs-content' },
+      section('start', 'Quick start',
+        h('p', null, 'An Astrolabe quiz is a single ', c('.json'), ' file. It holds the quiz’s details, its questions and answers, and its own settings (timers, review mode, pass mark and so on). One file is one quiz, so a file is all you need to share a quiz.'),
+        h('ol', { class: 'steps' },
+          h('li', null, 'Create a text file ending in ', c('.json'), ', for example ', c('my-first-quiz.json'), '. Any plain-text editor works (VS Code, Notepad, TextEdit in plain-text mode).'),
+          h('li', null, 'Paste in the smallest possible quiz below, then change it and add questions.'),
+          h('li', null, 'In Astrolabe, open ', h('strong', null, 'My Quizzes → Import'), '. Drop the file in, or paste the JSON text. Astrolabe checks it and shows a preview or a list of problems to fix.')),
+        codeBlock(json(DOC.minimal), { label: 'my-first-quiz.json', filename: 'my-first-quiz.json', data: DOC.minimal }),
+        notice('info', 'info', 'Prefer not to write JSON? The ', h('a', { href: '#/studio' }, 'Create Quiz studio'), ' builds the same file with a form, and ', h('strong', null, 'Export JSON'), ' downloads it. Every studio quiz is an ordinary JSON file you can edit later.')),
+
+      section('json', 'JSON basics',
+        h('p', null, 'JSON is strict. Most import errors come from one of these:'),
+        h('ul', null,
+          h('li', null, 'Text, including every property name, goes in ', h('strong', null, 'double quotes'), ': ', c('"title": "Cells"'), '. Single quotes are not allowed.'),
+          h('li', null, 'Separate items with commas, but put ', h('strong', null, 'no comma after the last item'), ' in a list or object.'),
+          h('li', null, c('true'), ', ', c('false'), ', ', c('null'), ' and numbers have no quotes. ', c('"true"'), ' is text, not a boolean.'),
+          h('li', null, 'Comments (', c('//'), ' or ', c('/* */'), ') are not allowed.'),
+          h('li', null, 'Inside text, write a double quote as ', c('\\"'), ' and a line break as ', c('\\n'), '.')),
+        h('p', null, 'When there’s a syntax error, Astrolabe reports the line and column so you can find it quickly.')),
+
+      section('structure', 'Quiz file structure',
+        h('p', null, 'The top level of the file is one object. Only ', c('title'), ' and ', c('questions'), ' are required, but filling in the rest makes the library easier to search, filter and analyse.'),
+        docTable(['Field', 'Type', 'Required', 'Notes'], [
+          [c('schemaVersion'), 'number', 'No', 'Format version. Use 1. Files without it are treated as version 1.'],
+          [c('id'), 'text', 'Recommended', 'Unique ID for the quiz: 1–100 letters, numbers, “.”, “_” or “-”, starting with a letter or number, e.g. "cell-biology-basics". Used to detect duplicates on import. If missing, it is generated from the title.'],
+          [c('title'), 'text', 'Yes', 'Up to 200 characters.'],
+          [c('description'), 'text', 'No', 'Up to 2000 characters. Shown on the quiz card and overview.'],
+          [c('category'), 'text', 'No', 'Broad area, e.g. "Science". Used for filters and “Accuracy by category”.'],
+          [c('subject'), 'text', 'No', 'More specific, e.g. "Chemistry". Also used for filters and analytics.'],
+          [c('difficulty'), 'text', 'No', 'One of "Beginner", "Intermediate", "Advanced", "Expert".'],
+          [c('tags'), 'list of text', 'No', 'Up to 30 tags, each up to 40 characters. Searchable.'],
+          [c('version'), 'whole number', 'No', 'Your own revision number. Increase it when you update a quiz.'],
+          [c('author'), 'text', 'No', 'Who wrote the quiz.'],
+          [c('settings'), 'object', 'No', 'How the quiz behaves. See Settings reference.'],
+          [c('questions'), 'list', 'Yes', '1–1000 questions. See Questions.'],
+        ])),
+
+      section('questions', 'Questions',
+        h('p', null, 'Every question is an object in the ', c('questions'), ' list. These fields work for all question types:'),
+        docTable(['Field', 'Type', 'Required', 'Notes'], [
+          [c('id'), 'text', 'Yes', 'Unique within the quiz, e.g. "q1", "q2". Same character rules as the quiz ID. Keep IDs stable when editing a quiz.'],
+          [c('type'), 'text', 'Yes', 'One of "single_choice", "multiple_select", "true_false", "short_answer".'],
+          [c('question'), 'text', 'Yes', 'The question text, up to 5000 characters. Line breaks (\\n) are kept.'],
+          [c('points'), 'number', 'No', 'How much the question is worth. Defaults to 1.'],
+          [c('explanation'), 'text', 'No', 'Why the answer is correct. Shown after checking an answer and on the results page (if “showExplanation” is on).'],
+          [c('hint'), 'text', 'No', 'Revealed on request while answering (if “showHints” is on).'],
+          [c('tags'), 'list of text', 'No', 'For your own organisation.'],
+        ]),
+        h('h3', null, 'Single choice — one correct answer'),
+        h('p', null, c('options'), ' is a list of 2–26 ', c('{"id", "text"}'), ' objects; option IDs must be unique within the question. ', c('correctAnswers'), ' is a list with exactly one option ', h('em', null, 'ID'), ' (not its text or letter).'),
+        codeBlock(json(DOC.single_choice), { label: 'single_choice' }),
+        h('h3', null, 'Multiple select — several correct answers'),
+        h('p', null, 'Same shape as single choice, but ', c('correctAnswers'), ' lists every correct option ID. Learners must pick exactly the right set; with the ', c('partialCredit'), ' setting they earn (correct picks − wrong picks) ÷ number of correct answers, never below 0.'),
+        codeBlock(json(DOC.multiple_select), { label: 'multiple_select' }),
+        h('h3', null, 'True / false'),
+        h('p', null, c('correctAnswer'), ' (singular) is the boolean ', c('true'), ' or ', c('false'), '. No options are needed.'),
+        codeBlock(json(DOC.true_false), { label: 'true_false' }),
+        h('h3', null, 'Short answer — typed response'),
+        h('p', null, c('acceptedAnswers'), ' lists every answer that counts as correct. Before comparing, Astrolabe trims spaces and collapses repeated spaces. Comparison ignores capital letters unless ', c('"caseSensitive": true'), '. There is no fuzzy matching, so include alternative spellings and forms yourself.'),
+        codeBlock(json(DOC.short_answer), { label: 'short_answer' })),
+
+      section('settings', 'Settings reference',
+        h('p', null, 'Settings live in the quiz file, so the quiz behaves the same for everyone who imports it. Every setting is optional. A missing setting uses the learner’s own default (Settings → Default quiz behavior), or the built-in default below.'),
+        docTable(['Setting', 'Type', 'Default', 'What it does'], Object.entries(Schema.SETTINGS).map(([k, sp]) => [
+          c(k),
+          sp.type === 'boolean' ? 'true / false' : sp.nullable ? `${sp.type === 'integer' ? 'whole number' : 'number'} or null` : sp.type === 'integer' ? 'whole number' : 'number',
+          c(sp.def === null ? 'null' : String(sp.def)),
+          `${sp.desc}${sp.min != null ? ` Range ${sp.min}–${sp.max}.` : ''}`,
+        ])),
+        h('h3', null, 'How settings combine'),
+        h('ul', null,
+          h('li', null, c('timed'), ' must be ', c('true'), ' for ', c('timeLimit'), ' or ', c('questionTimeLimit'), ' to apply, and a timed quiz needs at least one of them.'),
+          h('li', null, c('allowRetry'), ' only works with ', c('reviewAfterQuestion'), '. The first checked answer is the one scored; retries are for learning.'),
+          h('li', null, c('randomQuestionCount'), ' draws a fresh random set each attempt. ', c('shuffleQuestions'), ' then decides whether their order is shuffled too.'),
+          h('li', null, 'Practising only the questions you got wrong doesn’t count toward ', c('attemptLimit'), '.')),
+        h('h3', null, 'Ready-made combinations'),
+        h('div', { class: 'grid-2' },
+          codeBlock(json({ settings: DOC_PRESETS.practice.make() }), { label: 'Practice' }),
+          codeBlock(json({ settings: DOC_PRESETS.exam.make(20) }), { label: 'Exam (20 minutes)' }))),
+
+      section('full', 'Complete example',
+        h('p', null, 'A full quiz using every question type and the practice settings. Download it, import it, then open it in the studio to see how each field appears there.'),
+        codeBlock(json(docFullExample()), { label: 'mixed-knowledge-sampler.json', filename: 'mixed-knowledge-sampler.json', data: docFullExample() })),
+
+      section('validation', 'Validation and troubleshooting',
+        h('p', null, 'Astrolabe checks every file before importing it. ', h('strong', null, 'Errors'), ' block the import and are listed with the exact location, such as ', c('questions[2].correctAnswers[0]'), ' (questions are counted from 0). ', h('strong', null, 'Warnings'), ' don’t block the import: unknown properties are kept in the file but ignored, and older formats are converted.'),
+        docTable(['Problem reported', 'Usual fix'], [
+          ['Invalid JSON syntax at line X, column Y', 'Look just before that spot for a missing comma, a trailing comma, a single quote, or a comment.'],
+          ['"x" does not match any option ID', 'correctAnswers must contain option ids such as "b", not the option text or a capital letter.'],
+          ['A single-choice question needs exactly 1 correct answer', 'Use "multiple_select" when more than one answer is correct.'],
+          ['Must be true or false (found "true")', 'Remove the quotes: true, not "true".'],
+          ['Duplicate question ID', 'Give every question a different id.'],
+          ['A timed quiz needs "timeLimit" and/or "questionTimeLimit"', 'Add a time limit in seconds, or set "timed" to false.'],
+          ['Must be between 0 and 100', 'Numeric settings have ranges; see the Settings reference.'],
+          ['This quiz uses schema version 2', 'The file was made for a newer Astrolabe; update the app.'],
+        ]),
+        h('p', null, 'When a quiz with the same ', c('id'), ' is already in your library, you can replace it or keep both (the new one gets a new ID).')),
+
+      section('sharing', 'Updating and sharing quizzes',
+        h('ul', null,
+          h('li', null, h('strong', null, 'To update a quiz, '), 'keep its ', c('id'), ', increase ', c('version'), ', and import it again with ', h('strong', null, 'Replace existing'), '. Study history is kept; an in-progress attempt is discarded.'),
+          h('li', null, h('strong', null, 'To share a quiz, '), 'send the file, or use the export button on its card in My Quizzes.'),
+          h('li', null, h('strong', null, 'To move everything to another browser, '), 'use Settings → Export all quizzes. It saves a bundle (', c('{"format": "astrolabe-bundle", "quizzes": [ … ]}'), ') that Import reads in one go.'),
+          h('li', null, 'The formal JSON Schema is in ', h('a', { href: 'quiz-schema.json', target: '_blank', rel: 'noopener' }, 'quiz-schema.json'), ', which editors like VS Code can use to validate as you type.'))),
+
+      aiSection(section));
+
+    const toc = h('nav', { class: 'card docs-toc', 'aria-label': 'On this page' },
+      h('div', { class: 'studio-section-label' }, 'On this page'),
+      sections.map(([id, title]) => h('button', {
+        type: 'button',
+        onclick: () => {
+          const el = document.getElementById(`doc-${id}`);
+          if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.querySelector('h2').focus({ preventScroll: true }); }
+        },
+      }, title)));
+    page.append(h('div', { class: 'docs' }, toc, content));
+    content.querySelectorAll('.doc-section h2').forEach((el) => el.setAttribute('tabindex', '-1'));
+  }
+
+  function aiSection(section) {
+    const state = { topic: '', count: 15, difficulty: 'Intermediate', types: ['single_choice', 'multiple_select', 'true_false', 'short_answer'], preset: 'practice', minutes: 20, notes: false, language: '' };
+    const output = h('textarea', { class: 'textarea mono prompt-output', spellcheck: 'false', 'aria-label': 'Generated prompt' });
+    const update = () => { output.value = buildAIPrompt(state); };
+
+    const topic = h('input', { class: 'input', type: 'text', placeholder: 'e.g. The French Revolution, 1789–1799', maxlength: 300 });
+    topic.addEventListener('input', () => { state.topic = topic.value; update(); });
+    const count = h('input', { class: 'input', type: 'number', min: 1, max: 100, value: state.count });
+    count.addEventListener('input', () => { const v = Math.round(Number(count.value)); state.count = Number.isFinite(v) && v >= 1 ? Math.min(v, 100) : 15; update(); });
+    const diff = h('select', { class: 'select', value: state.difficulty }, Schema.DIFFICULTIES.map((d) => h('option', { value: d }, d)));
+    diff.addEventListener('change', () => { state.difficulty = diff.value; update(); });
+    const preset = h('select', { class: 'select', value: state.preset }, Object.entries(DOC_PRESETS).map(([k, p]) => h('option', { value: k }, p.label)));
+    const minutes = h('input', { class: 'input', type: 'number', min: 1, max: 600, value: state.minutes });
+    const minutesField = h('div', { class: 'field', hidden: true }, h('label', null, 'Exam length (minutes)'), minutes);
+    preset.addEventListener('change', () => { state.preset = preset.value; minutesField.hidden = preset.value !== 'exam'; update(); });
+    minutes.addEventListener('input', () => { const v = Number(minutes.value); state.minutes = Number.isFinite(v) && v >= 1 ? Math.min(v, 600) : 20; update(); });
+    const typeBoxes = Object.entries(Schema.TYPES).map(([k, label]) => {
+      const cb = h('input', { type: 'checkbox', checked: state.types.includes(k) });
+      cb.addEventListener('change', () => {
+        state.types = Object.keys(Schema.TYPES).filter((t) => (t === k ? cb.checked : state.types.includes(t)));
+        if (!state.types.length) { state.types = [k]; cb.checked = true; Toast.show('Pick at least one question type.', 'warning', 2200); }
+        update();
+      });
+      return h('label', { class: 'check' }, cb, label);
+    });
+    const notes = h('input', { type: 'checkbox' });
+    notes.addEventListener('change', () => { state.notes = notes.checked; update(); });
+    const lang = h('input', { class: 'input', type: 'text', placeholder: 'Optional, e.g. Spanish', maxlength: 40 });
+    lang.addEventListener('input', () => { state.language = lang.value; update(); });
+    update();
+
+    const fld = (label, control) => { const id = uid('f'); control.id = id; return h('div', { class: 'field' }, h('label', { for: id }, label), control); };
+
+    return section('ai', 'Making quizzes with an AI assistant',
+      h('p', null, 'Any chat assistant (Claude, ChatGPT, Grok, Gemini, Copilot and others) can write Astrolabe quizzes. Give it a precise description of the format and it will reply with JSON you can paste straight into the importer. The prompt builder below writes that description for you.'),
+      h('h3', null, 'The workflow'),
+      h('ol', { class: 'steps' },
+        h('li', null, h('strong', null, 'Build a prompt'), ' with the form below and press ', h('strong', null, 'Copy prompt'), '.'),
+        h('li', null, h('strong', null, 'Paste it into your assistant.'), ' To quiz yourself on your own material, tick “Use my study material” and paste your notes, a textbook section or flashcards where the prompt says so. Many assistants also accept attached PDFs or documents.'),
+        h('li', null, h('strong', null, 'Copy the reply.'), ' Most assistants put a copy button on code blocks. You don’t need to trim the surrounding chat text or the ', c('```json'), ' markers.'),
+        h('li', null, 'In Astrolabe, choose ', h('strong', null, 'Import → Or paste JSON text'), ', paste, and press ', h('strong', null, 'Check & preview'), '. Then import it.'),
+        h('li', null, h('strong', null, 'If there are problems,'), ' press ', h('strong', null, 'Copy problems'), ' on the error card and send it back with the “fix” prompt below. Assistants are good at fixing their own JSON.'),
+        h('li', null, h('strong', null, 'Review before you rely on it.'), ' AI assistants can state wrong facts confidently and can mark the wrong option as correct. Take the quiz once, read the explanations, and fix anything off in the studio.')),
+      h('div', { class: 'row mt-2' }, btn('Open paste import', { ic: 'upload', onClick: () => Importer.open({ paste: true }) })),
+
+      h('h3', null, 'Prompt builder'),
+      h('div', { class: 'prompt-builder' },
+        h('div', { class: 'stack' },
+          fld('Topic', topic),
+          h('div', { class: 'field-row' }, fld('Number of questions', count), fld('Difficulty', diff)),
+          h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Question types'), h('div', { class: 'row' }, typeBoxes)),
+          fld('Quiz style (settings)', preset),
+          minutesField,
+          fld('Language', lang),
+          h('label', { class: 'check' }, notes, 'Use my study material (adds a place to paste notes)'),
+          notice('info', 'info', 'Keep each request to about 40 questions or fewer. For bigger sets, make several quizzes, or use the “add more questions” prompt below.')),
+        h('div', { class: 'stack-sm' },
+          h('div', { class: 'row-between' }, h('span', { class: 'field-label' }, 'Your prompt'),
+            h('div', { class: 'row' },
+              btn('Copy prompt', { kind: 'primary', size: 'sm', ic: 'copy', onClick: (e) => copyText(output.value, e.currentTarget) }))),
+          output,
+          h('p', { class: 'muted small' }, 'You can edit the prompt here before copying it.'))),
+
+      h('h3', null, 'Fixing import problems'),
+      h('p', null, 'Send this along with the list from ', h('strong', null, 'Copy problems'), ':'),
+      codeBlock(DOC_FIX_PROMPT, { label: 'Fix prompt' }),
+      h('h3', null, 'Adding questions to an existing quiz'),
+      h('p', null, 'Export the quiz from My Quizzes (the download icon on its card), open the file in a text editor and paste its contents after this prompt. Import the result and choose ', h('strong', null, 'Replace existing'), '.'),
+      codeBlock(DOC_EXTEND_PROMPT, { label: 'Extend prompt' }),
+      h('h3', null, 'Tips for better AI quizzes'),
+      h('ul', null,
+        h('li', null, 'Be specific about scope: “Chapter 4: cellular respiration, glycolysis to the electron transport chain” works better than “biology”.'),
+        h('li', null, 'Ask for explanations (the builder does this). They make the quiz far more useful for learning, and they help you spot wrong answers.'),
+        h('li', null, 'Quizzes built from your own material are more reliable than ones written from the assistant’s general knowledge.'),
+        h('li', null, 'Short-answer questions work best for exact terms, names and numbers. For anything with many valid phrasings, use multiple choice.'),
+        h('li', null, 'For a harder version, ask the assistant to “make the distractors closer to the correct answer” or to “add application questions instead of recall”.'),
+        h('li', null, 'Don’t paste private or confidential material into an assistant unless you’re comfortable with that provider’s data policy.')));
+  }
+
+  /* ------------------------------------------------------------------------
      View: Quiz Creation Studio
      ------------------------------------------------------------------------ */
   const Studio = (() => {
@@ -3286,6 +3755,7 @@
       [/^\/results\/(.+)$/, 'library', (m, id) => viewResults(m, id), 'Results'],
       [/^\/analytics$/, 'analytics', (m) => viewAnalytics(m), 'Analytics'],
       [/^\/settings$/, 'settings', (m) => viewSettings(m), 'Settings'],
+      [/^\/docs$/, 'docs', (m) => viewDocs(m), 'Docs'],
     ];
     function render() {
       const main = document.getElementById('main');
